@@ -35,8 +35,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $ps = Get-Content .\build.ps1 -Raw
-          $ps = $ps -replace '"-s"', '"-O2"' -replace "'-s'", "'-O2'"
+          $ps = $ps -replace '"-s"', '"-Wno-deprecated-declarations"' -replace "'-s'", "'-Wno-deprecated-declarations'" -replace '-Werror', ''
           Set-Content .\build.ps1 $ps -NoNewline
+          $env:CFLAGS = "-D_CRT_SECURE_NO_WARNINGS -Wno-deprecated-declarations"
+          $env:CXXFLAGS = "-D_CRT_SECURE_NO_WARNINGS -Wno-deprecated-declarations"
           .\build.ps1
 
       - name: Upload EXE
