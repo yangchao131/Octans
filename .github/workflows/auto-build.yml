@@ -9,9 +9,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup MSVC
-        uses: ilammy/msvc-dev-cmd@v1
-
       - name: Patch PID 0x00E6
         shell: pwsh
         run: |
@@ -24,10 +21,7 @@ jobs:
               foreach ($line in $lines) {
                 $out += $line
                 if (-not $patched -and $line -match '^\s*\{?\s*0x1532\s*,\s*0x[0-9a-fA-F]{4}') {
-                  $newLine = $line -replace '0x[0-9a-fA-F]{4}(?!.*0x1532)', '0x00E6'
-                  if ($newLine -eq $line) {
-                    $newLine = $line -replace '(0x1532\s*,\s*)0x[0-9a-fA-F]{4}', '${1}0x00E6'
-                  }
+                  $newLine = $line -replace '(0x1532\s*,\s*)0x[0-9a-fA-F]{4}', '${1}0x00E6'
                   $out += $newLine
                   $patched = $true
                 }
@@ -36,22 +30,17 @@ jobs:
             }
           }
 
-      - name: Compile with MSVC
+      - name: Compile
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if (Test-Path .\build.ps1) {
-            $ps = Get-Content .\build.ps1 -Raw
-            $ps = $ps -replace "'-s',?\s*", "" -replace '"-s",?\s*', "" -replace '-Werror\s*', ''
-            Set-Content .\build.ps1 $ps -NoNewline
-            $env:CC = "cl"
-            .\build.ps1
-          }
+          $ps = Get-Content .\build.ps1 -Raw
+          $ps = $ps -replace '"-s"', '"-O2"' -replace "'-s'", "'-O2'"
+          Set-Content .\build.ps1 $ps -NoNewline
+          .\build.ps1
 
       - name: Upload EXE
         uses: actions/upload-artifact@v4
         with:
           name: Octans-ViperV4Pro
-          path: |
-            **/*.exe
-            !**/vc*.exe
+          path: build/*.exe
