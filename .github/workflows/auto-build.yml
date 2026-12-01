@@ -1,0 +1,35 @@
+name: Auto Build Viper V4 Pro
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Patch PID 0x00E6
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse -Include *.c,*.h | ForEach-Object {
+            $c = Get-Content $_.FullName -Raw
+            if ($c -match '0x1532') {
+              $c = $c -replace '(0x1532\s*,\s*0x[0-9a-fA-F]{4})', "`$1`r`n    { 0x1532, 0x00E6 },"
+              Set-Content $_.FullName $c -NoNewline
+            }
+          }
+
+      - name: Setup Build Tools
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Compile
+        shell: cmd
+        run: |
+          if exist build.bat (call build.bat) else (cl /O2 /Fe:Octans.exe *.c core\*.c engine\*.c app\*.c ui\*.c /Iinclude user32.lib gdi32.lib d2d1.lib hid.lib setupapi.lib shell32.lib)
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: Octans-ViperV4Pro
+          path: "**/*.exe"
